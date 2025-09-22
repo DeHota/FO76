@@ -1,0 +1,238 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Fallout 76 Tracker (Builds-first)</title>
+  <link rel="stylesheet" href="assets/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Fallout 76 Tracker — Character Builds</h1>
+    <div class="sub">Build-centric tracker: link weapons & armor to each build; edit JSONs for quick changes.</div>
+  </header>
+
+  <div class="container">
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="builds">Builds</button>
+      <button class="tab-btn" data-tab="weapons">Weapons</button>
+      <button class="tab-btn" data-tab="armor">Armor</button>
+      <button class="tab-btn" data-tab="camps">C.A.M.P. Planner</button>
+      <button class="tab-btn" data-tab="guides">Guides</button>
+      <button class="tab-btn" data-tab="special">SPECIAL Cards</button>
+      <button class="tab-btn" data-tab="pricing">Vendor Pricing</button>
+    </nav>
+
+    <!-- Builds -->
+    <section class="tabpanel panel" id="tab-builds">
+      <div class="flex">
+        <button class="btn primary" id="btn-build-add">+ Add Build</button>
+        <span class="sub">Tip: Set SPECIAL totals and link a primary weapon. Weapons tab will show a "Build" dropdown.</span>
+      </div>
+      <hr class="sep"/>
+      <div style="overflow:auto;">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Build Name</th>
+              <th>Account</th>
+              <th>Archetype</th>
+              <th>Health</th>
+              <th>S • P • E • C • I • A • L</th>
+              <th>Primary Weapon</th>
+              <th>Armor Set</th>
+              <th>Armor Prefix</th>
+              <th>Mutations</th>
+              <th>Legendary Perks</th>
+              <th>Notes</th>
+              <th>Del</th>
+            </tr>
+          </thead>
+          <tbody id="builds-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Weapons -->
+    <section class="tabpanel panel hidden" id="tab-weapons">
+      <div class="flex">
+        <button class="btn primary" onclick="addWeapon()">+ Add Weapon</button>
+        <span class="sub">Use the "Build" dropdown to link weapons to a build. Copy name = "Prefix + Item".</span>
+      </div>
+      <hr class="sep"/>
+      <div style="overflow:auto;">
+        <table class="table">
+          <thead>
+            <tr>
+              <th><input type="checkbox" id="wep-sel-all" title="Select all"></th><th>Build</th><th>Item</th><th>Prefix ★1</th><th>★★</th><th>★★★</th>
+              <th>Ammo</th><th>Level</th><th>Location</th><th>Equipped</th><th>Copy</th><th>Del</th>
+            </tr>
+          </thead>
+          <tbody id="weapons-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- SPECIAL Cards -->
+    <section class="tabpanel panel hidden" id="tab-special">
+      <div class="flex">
+        <label>Import JSON <input id="btn-special-import" type="file" accept="application/json"></label>
+        <button class="btn" id="btn-special-export">Export JSON</button>
+        <span class="sub">Owned → Safe to Scrap and Perk Coins auto-calc (2 coins per extra).</span>
+      </div>
+      <hr class="sep"/>
+      <div style="overflow:auto;">
+        <table class="table">
+          <thead>
+            <tr><th>S.P.E.C.I.A.L.</th><th>Perk Card</th><th>Max Rank</th><th>Total Owned</th><th>Safe to Scrap</th><th>Perk Coins</th></tr>
+          </thead>
+          <tbody id="special-tbody"></tbody>
+        </table>
+      </div>
+      <p class="sub">To adjust canonical cards or max ranks, edit <code>assets/data/special_canonical.json</code> in your repo.</p>
+    </section>
+
+    <!-- Pricing -->
+    <section class="tabpanel panel hidden" id="tab-pricing">
+      <div class="flex">
+        <button class="btn good" id="btn-fed76">Open FED76 Pricing Tool</button>
+        <button class="btn good" id="btn-nukatrader">Open NukaTrader</button>
+      </div>
+      <p class="sub">Copy the item name from the Weapons tab (e.g., "Vampire's Tesla Rifle") and paste it in these tools.</p>
+    </section>
+  </div>
+
+
+<!-- Armor -->
+
+<section class="tabpanel panel hidden" id="tab-vendor">
+  <div class="panel-head">
+    <h2>Vendor Pricing</h2>
+    <div class="spacer"></div>
+    <button class="btn" id="vendor-import-json">Import Price JSON</button>
+    <button class="btn" id="vendor-import-csv">Import Price CSV</button>
+    <button class="btn" id="vendor-export">Export Vendor List (CSV)</button>
+  </div>
+  <div class="vendor-layout">
+    <aside class="vendor-aside">
+      <h3>Price Guide</h3>
+      <p>Suggested prices are computed from a base item price + legendary multipliers. You can override by importing data.</p>
+      <ul class="sources">
+        <li>Seed cache bundled locally</li>
+        <li>Supports paste/import from: <a href="https://fed76.info/i/item-pricing-tool/" target="_blank" rel="noreferrer">Fed76</a>, <a href="https://nukatrader.com/" target="_blank" rel="noreferrer">NukaTrader</a></li>
+      </ul>
+      <div class="vendor-legend">
+        <div><span class="pill ok"></span> within ±20%</div>
+        <div><span class="pill warn"></span> 20–40% off</div>
+        <div><span class="pill bad"></span> >40% off</div>
+      </div>
+      <hr>
+      <div>
+        <label>Price rounding:</label>
+        <select id="vendor-round">
+          <option value="100">Nearest 100</option>
+          <option value="50">Nearest 50</option>
+          <option value="10">Nearest 10</option>
+        </select>
+      </div>
+      <div style="margin-top:1rem;">
+        <button class="btn small" id="vendor-refresh">Recalculate</button>
+      </div>
+    </aside>
+    <div class="vendor-main">
+      <div class="toolbar"><button class="btn" id="vendor-auto-tag">Auto-Tag All</button> 
+        <button class="btn" id="vendor-move-scrip">Move Selected → Scrip</button>
+        <button class="btn" id="vendor-delete">Bulk Delete Selected</button>
+      </div>
+      <table class="grid">
+        <thead>
+          <tr>
+            <th><input type="checkbox" id="vendor-sel-all" title="Select all"></th>
+            <th>Prefix</th><th>Item</th><th>★★</th><th>★★★</th><th>Level</th><th>Tags</th>
+            <th>Suggested</th><th>Your Ask</th><th>Δ</th><th>Notes</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="vendor-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+  <input type="file" id="vendor-file" accept=".json,.csv" style="display:none">
+  <textarea id="vendor-paste" placeholder="Paste CSV/JSON here..." style="display:none"></textarea>
+</section>
+
+<section class="tabpanel panel hidden" id="tab-armor">
+  <div class="flex">
+    <button class="btn primary" onclick="addArmor()">+ Add Armor Piece</button>
+    <span class="sub">Link pieces to builds. Use dropdowns for ★1 prefix, ★★ major, ★★★ minor.</span>
+  </div>
+  <hr class="sep"/>
+  <div style="overflow:auto;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="wep-sel-all" title="Select all"></th><th>Build</th><th>Set</th><th>Slot</th><th>Prefix ★1</th><th>★★</th><th>★★★</th>
+          <th>Mods</th><th>Level</th><th>Location</th><th>Equipped</th><th>Notes</th><th>Del</th>
+        </tr>
+      </thead>
+      <tbody id="armor-tbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- C.A.M.P. Planner -->
+<section class="tabpanel panel hidden" id="tab-camps">
+  <div class="flex">
+    <button class="btn primary" onclick="addCamp()">+ Add C.A.M.P. Row</button>
+    <span class="sub">Multi-C.A.M.P. strategy with region dropdowns; rows are editable.</span>
+  </div>
+  <hr class="sep"/>
+  <div style="overflow:auto;">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Suggested Role</th><th>Region</th><th>Location Name</th><th>Nearby Challenge Locations</th>
+          <th>Resources</th><th>Pros</th><th>Cons</th><th>Del</th>
+        </tr>
+      </thead>
+      <tbody id="camps-tbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Guides -->
+<section class="tabpanel panel hidden" id="tab-guides">
+  <details open>
+    <summary><b>Endgame Buffs & Goals</b></summary>
+    <p><i>XP Toolkit:</i> Sleep (+5%), Casual team (+INT), Lunchboxes (+25% each up to +100%), Cranberry Relish / Tasty Squirrel Stew (+25%), Leader Bobblehead (+5%), Berry Mentats (+INT).</p>
+    <p><i>Herbivore (V.A.T.S.):</i> Blight Soup (+100% Crit Dmg), Corn Soup (+AP regen), Overdrive (+Crit Dmg), Psychotats (+Damage), Small Guns Bobblehead, Guns & Bullets 3 (Crit dmg).</p>
+    <p><i>Carnivore (Chainsaw):</i> Yao Guai Roast (+Melee), Mutant Hound Chops (+STR), Psychobuff (+Dmg/+STR), Melee Bobblehead, Grognak 1 (+Melee).</p>
+    <ul>
+      <li>Mutations to perfect: Marsupial, Speed Demon, Eagle Eyes, Herd Mentality, Adrenal Reaction, Bird Bones.</li>
+      <li>“God roll” armor target: 5× matching set (e.g., Brotherhood Recon/Secret Service) with strong ★1/★2/★3.</li>
+      <li>Max Legendary Perks via Perk Coins (use SPECIAL tab Safe-to-Scrap helper).</li>
+    </ul>
+  </details>
+  <details>
+    <summary><b>Legendary Prefix Guide (★1)</b></summary>
+    <p><b>Weapons</b> — S-tier: Anti-Armor, Quad, Vampire's. A-tier: Two Shot, Instigating, Aristocrat's. Trade: Bloodied/Junkie's (valuable for others).</p>
+    <p><b>Power Armor</b> — S-tier: Vanguard's, Aristocrat's. A-tier: Auto Stim. (Overeater's has no Ghoul benefit.)</p>
+    <p><b>Light Armor</b> — S-tier: Vanguard's/Aristocrat's. A-tier: Chameleon, Weightless. Trade: Unyielding (top-tier for low health).</p>
+  </details>
+  <details>
+    <summary><b>Power Armor Keeper’s Guide (Ghoul Edition)</b></summary>
+    <p><b>Note:</b> Overeater’s doesn’t work for Ghouls. Prioritize Vanguard’s/Aristocrat’s. Great ★2: AP Refresh; ★3: Weapon/Ammo/Item weight reductions; situational resists.</p>
+  </details>
+  <details>
+    <summary><b>Optimized Daily Route</b></summary>
+    <p>Grab Settler dailies (Foundation) → Raider dailies (Crater) → Northern loop (Waste Not/Buried with Honor/Stings & Things) → Western loop (Vault 76 + Teapot) → Southern loop (Camden Park) → Whitespring → mop-up “floaters”. Join Public Events (!) immediately.</p>
+  </details>
+  <details>
+    <summary><b>Level 200+ Upgrade Plan (recap)</b></summary>
+    <p>Pick <b>Legendary Agility</b>. Scrap duplicates using SPECIAL tab counts (2 Perk Coins per extra). Spend points on: Better Criticals, Critical Savvy, Slugger trio (Chainsaw), Rifleman trio (Sharpshooter), Covert Operative, Incisor.</p>
+  </details>
+</section>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
